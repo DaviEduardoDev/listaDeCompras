@@ -1,17 +1,50 @@
-// O Blazor Server requer conexão ativa, então este Service Worker serve apenas para
-// satisfazer o requisito mínimo do Chrome/Android para habilitar o prompt de "Adicionar à Tela Inicial".
+const CACHE_NAME = 'shopping-list-cache-v2';
+const OFFLINE_URL = '/';
 
 self.addEventListener('install', event => {
-    console.log('Service worker installed.');
-    self.skipWaiting();
+    event.waitUntil(
+        caches.open(CACHE_NAME).then(cache => {
+            // Faz o cache da página inicial e ícones para passar na auditoria de PWA do Chrome.
+            return cache.addAll([
+                OFFLINE_URL,
+                'manifest.json',
+                'icon-192.png',
+                'icon-512.png'
+            ]);
+        }).then(() => self.skipWaiting())
+    );
 });
 
 self.addEventListener('activate', event => {
-    console.log('Service worker activated.');
+    event.waitUntil(
+        caches.keys().then(cacheNames => {
+            return Promise.all(
+                cacheNames.map(cacheName => {
+                    if (cacheName !== CACHE_NAME) {
+                        return caches.delete(cacheName);
+                    }
+                })
+            );
+        }).then(() => self.clients.claim())
+    );
 });
 
-// Intercepta fetches mas sempre vai para a rede.
-// Sem cache offline, pois o SignalR precisa de conexão viva.
 self.addEventListener('fetch', event => {
-    event.respondWith(fetch(event.request));
+    // Apenas requisições GET
+    if (event.request.method !== 'GET') return;
+
+    if (event.request.mode === 'navigate') {
+        event.respondWith(
+            fetch(event.request).catch(() => {
+                // Se offline, retorna a página inicial do cache (que mostrará a UI de Reconexão do Blazor)
+                return caches.match(OFFLINE_URL);
+            })
+        );
+    } else {
+        event.respondWith(
+            caches.match(event.request).then(response => {
+                return response || fetch(event.request);
+            })
+        );
+    }
 });
