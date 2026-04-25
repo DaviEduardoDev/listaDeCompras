@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+**/.vs/
+**/.vscode/
+**/node_modules/
+*.db
+*.db-shm
+*.db-wal
+.git
+.gitignore
+Dockerfile
+docker-compose.yml
+README.md

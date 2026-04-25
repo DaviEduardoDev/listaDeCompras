@@ -1,0 +1,25 @@
+services:
+  shoppinglistapp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: shopping-list-app
+    ports:
+      - "5001:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      # Garante que o Kestrel ouça na porta correta e em todas as interfaces
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=Data Source=/app/data/shopping.db
+    volumes:
+      - shopping_data:/app/data
+    restart: unless-stopped
+    # Boa prática para evitar que um eventual leak consuma toda a RAM da VPS
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+
+volumes:
+  shopping_data:
+    name: shopping_data

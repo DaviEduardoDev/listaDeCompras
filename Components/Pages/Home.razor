@@ -1,0 +1,509 @@
+@page "/"
+@using ShoppingListApp.Models
+@using ShoppingListApp.Services
+@inject IShoppingListService ListService
+@inject IShoppingService ItemService
+@inject IJSRuntime JS
+
+<PageTitle>Lista de Compras</PageTitle>
+
+<!-- HEADER STICKY -->
+<header class="sticky top-0 z-50 bg-white/80 dark:bg-gray-950/80 backdrop-blur-xl border-b border-gray-200 dark:border-gray-800/50">
+    <div class="max-w-2xl mx-auto px-4 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3 min-w-0">
+            @if (_selectedList is not null)
+            {
+                <button @onclick="BackToLists"
+                        class="w-10 h-10 rounded-xl bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-400 flex items-center justify-center transition-all duration-200 active:scale-95 shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                </button>
+            }
+            else
+            {
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center shadow-lg shadow-brand-500/25 shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 100 4 2 2 0 000-4z" />
+                    </svg>
+                </div>
+            }
+            <div class="min-w-0">
+                @if (_selectedList is not null)
+                {
+                    <h1 class="text-lg font-bold text-gray-900 dark:text-white tracking-tight truncate">@_selectedList.SupermarketName</h1>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">@_selectedList.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy") • @_items.Count itens</p>
+                }
+                else
+                {
+                    <h1 class="text-lg font-bold text-gray-900 dark:text-white tracking-tight">Minhas Listas</h1>
+                    <p class="text-xs text-gray-500 dark:text-gray-400">@_lists.Count @(_lists.Count == 1 ? "lista" : "listas")</p>
+                }
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+            <!-- Botão Tema -->
+            <button @onclick="ToggleThemeAsync"
+                    class="flex items-center justify-center w-10 h-10 text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded-xl transition-all duration-200 active:scale-95">
+                @if (_isDarkMode)
+                {
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                    </svg>
+                }
+                else
+                {
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                    </svg>
+                }
+            </button>
+
+            @if (_selectedList is not null)
+            {
+                <button @onclick="ClearItemsAsync"
+                        class="flex items-center justify-center w-10 h-10 text-red-500 dark:text-red-400 bg-red-100 dark:bg-red-500/10 hover:bg-red-200 dark:hover:bg-red-500/20 border border-transparent dark:border-red-500/20 rounded-xl transition-all duration-200 active:scale-95">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                </button>
+            }
+        </div>
+    </div>
+</header>
+
+@if (_isLoading)
+{
+    <div class="flex flex-col items-center justify-center py-20 gap-3">
+        <svg class="animate-spin h-8 w-8 text-brand-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 12h4z"></path>
+        </svg>
+        <p class="text-sm text-gray-500">Carregando...</p>
+    </div>
+}
+else if (_selectedList is null)
+{
+    <!-- ════════════════ LISTS VIEW ════════════════ -->
+    <main class="max-w-2xl mx-auto px-4 pt-6 pb-24">
+        <!-- NOVA LISTA -->
+        <div class="bg-white/80 dark:bg-gray-900/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/60 rounded-2xl p-4 mb-6 space-y-3 shadow-xl shadow-black/5 dark:shadow-black/20">
+            <div class="flex items-center gap-2 mb-1">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-brand-500 dark:text-brand-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                <span class="text-sm font-semibold text-gray-700 dark:text-gray-300">Nova Lista</span>
+            </div>
+            <div class="flex gap-3">
+                <input type="text"
+                       @bind="_newListName"
+                       @onkeydown="HandleListKeyDown"
+                       placeholder="Ex: Assaí, Carrefour..."
+                       class="flex-1 min-w-0 px-4 py-3 bg-gray-50 dark:bg-gray-800/70 border border-gray-200 dark:border-gray-700/50 rounded-xl text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-brand-500/50 transition-all duration-200" />
+                <button @onclick="CreateListAsync"
+                        disabled="@string.IsNullOrWhiteSpace(_newListName)"
+                        class="px-5 py-3 bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white text-sm font-bold rounded-xl shadow-lg shadow-brand-500/25 transition-all duration-200 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed">
+                    Criar
+                </button>
+            </div>
+        </div>
+
+        @if (_lists.Count == 0)
+        {
+            <div class="flex flex-col items-center justify-center py-16 gap-4 text-center">
+                <div class="w-20 h-20 rounded-2xl bg-gray-100 dark:bg-gray-800/50 flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-gray-400 dark:text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                    </svg>
+                </div>
+                <p class="text-gray-500 dark:text-gray-400 font-medium">Nenhuma lista criada</p>
+            </div>
+        }
+        else
+        {
+            <div class="relative pl-6 space-y-4">
+                <!-- Timeline vertical line -->
+                <div class="absolute left-[11px] top-4 bottom-4 w-px bg-gradient-to-b from-brand-500/50 via-brand-500/20 to-transparent"></div>
+
+                @foreach (var list in _lists)
+                {
+                    <div class="relative">
+                        <!-- Timeline Dot -->
+                        <div class="absolute -left-[29px] top-1/2 -translate-y-1/2 w-[11px] h-[11px] rounded-full bg-white dark:bg-gray-950 border-[3px] border-brand-500 shadow-[0_0_10px_rgba(51,139,255,0.3)] dark:shadow-[0_0_10px_rgba(51,139,255,0.6)]"></div>
+
+                        <div @onclick="() => SelectListAsync(list.Id)"
+                             class="group cursor-pointer bg-white dark:bg-gray-900/50 backdrop-blur-sm border border-gray-200 dark:border-gray-800/40 rounded-xl p-4 transition-all duration-300 active:scale-[0.98] hover:border-brand-500/30 hover:bg-gray-50 dark:hover:bg-gray-900/70 hover:shadow-lg hover:shadow-brand-500/10">
+                            
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="min-w-0">
+                                    <p class="text-base font-bold text-gray-900 dark:text-white truncate">@list.SupermarketName</p>
+                                    <div class="flex items-center gap-2 mt-1">
+                                        <span class="text-xs font-medium text-brand-600 dark:text-brand-400">@list.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy")</span>
+                                        <span class="text-xs text-gray-400 dark:text-gray-500">•</span>
+                                        <span class="text-xs text-gray-500 dark:text-gray-400">@list.CreatedAt.ToLocalTime().ToString("HH:mm")</span>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col items-end shrink-0 gap-2">
+                                    @if (list.Items.Count > 0)
+                                    {
+                                        <span class="text-sm font-bold bg-gradient-to-r from-emerald-500 to-emerald-400 dark:from-emerald-400 dark:to-emerald-300 bg-clip-text text-transparent">
+                                            R$ @list.Items.Sum(i => i.Price * i.Quantity).ToString("N2")
+                                        </span>
+                                    }
+                                    <button @onclick="() => DeleteListAsync(list.Id)" @onclick:stopPropagation="true"
+                                            class="p-2 text-gray-400 dark:text-gray-600 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-100 dark:hover:bg-red-500/10 rounded-xl transition-all duration-200 opacity-100 sm:opacity-0 group-hover:opacity-100 flex items-center justify-center">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            @if (_hasMoreLists)
+            {
+                <div class="mt-8 flex justify-center pb-4">
+                    <button @onclick="LoadMoreListsAsync" disabled="@_isLoadingMore"
+                            class="px-6 py-2.5 bg-gray-100 dark:bg-gray-800/60 hover:bg-gray-200 dark:hover:bg-gray-700/60 text-brand-600 dark:text-brand-400 text-sm font-semibold rounded-full border border-gray-200 dark:border-gray-700/50 transition-all active:scale-95 disabled:opacity-50">
+                        @(_isLoadingMore ? "Carregando..." : "Carregar Mais Antigas")
+                    </button>
+                </div>
+            }
+        }
+    </main>
+}
+else
+{
+    <!-- ════════════════ ITEMS VIEW ════════════════ -->
+    <main class="max-w-2xl mx-auto px-4 pt-6 pb-28"> <!-- pb-28 para não ficar atrás do sticky footer -->
+        
+        <!-- FORMULÁRIO DE ADICIONAR ITEM -->
+        <EditForm Model="_newItem" OnValidSubmit="AddItemAsync" FormName="addItem">
+            <div class="bg-white/80 dark:bg-gray-900/60 backdrop-blur-sm border border-gray-200 dark:border-gray-800/60 rounded-2xl p-4 mb-6 space-y-3 shadow-xl shadow-black/5 dark:shadow-black/20">
+                <div class="flex items-center gap-2 mb-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-brand-500 dark:text-brand-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                    <span class="text-sm font-semibold text-gray-700 dark:text-gray-300">Adicionar Produto</span>
+                </div>
+                <div class="relative">
+                    <input type="text" @ref="_nameInputRef" @bind="_newItem.Name" @bind:event="oninput" @onfocusout="PredictCategoryHandler" placeholder="Nome do produto..." required
+                           class="w-full px-4 py-3 pr-10 bg-gray-50 dark:bg-gray-800/70 border border-gray-200 dark:border-gray-700/50 rounded-xl text-sm text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-brand-500/50 transition-all duration-200" />
+                    @if (!string.IsNullOrEmpty(_newItem.Name))
+                    {
+                        <button type="button" @onclick="() => _newItem.Name = string.Empty"
+                                class="absolute right-3 top-1/2 -translate-y-1/2 p-1.5 text-gray-400 hover:text-gray-600 dark:hover:text-white rounded-full bg-gray-100 dark:bg-gray-700/50 hover:bg-gray-200 dark:hover:bg-gray-600/50 transition-all active:scale-90 flex items-center justify-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+                    }
+                </div>
+                
+                <div>
+                    <label class="block text-xs text-gray-500 mb-1 ml-1">Categoria</label>
+                    <select @bind="_newItem.CategoryId" required
+                            class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800/70 border border-gray-200 dark:border-gray-700/50 rounded-xl text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/50 transition-all duration-200 appearance-none">
+                        <option value="@Guid.Empty" disabled>Selecione uma categoria...</option>
+                        @foreach (var cat in _categories)
+                        {
+                            <option value="@cat.Id">@cat.Name</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-gray-500 mb-1 ml-1">Quantidade</label>
+                        <input type="number" @bind="_newItem.Quantity" min="1" inputmode="decimal" onfocus="this.select()"
+                               class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800/70 border border-gray-200 dark:border-gray-700/50 rounded-xl text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/50 transition-all duration-200" />
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-500 mb-1 ml-1">Preço (R$)</label>
+                        <input type="number" @bind="_newItem.Price" min="0" step="0.01" inputmode="decimal" onfocus="this.select()"
+                               class="w-full px-4 py-3 bg-gray-50 dark:bg-gray-800/70 border border-gray-200 dark:border-gray-700/50 rounded-xl text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500/50 transition-all duration-200" />
+                    </div>
+                </div>
+                <button type="submit" disabled="@_isSubmitting"
+                        class="w-full py-4 mt-2 bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white text-sm font-bold rounded-xl shadow-lg shadow-brand-500/25 transition-all duration-200 active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+                    @(_isSubmitting ? "Adicionando..." : "Adicionar à Lista")
+                </button>
+            </div>
+        </EditForm>
+
+        <!-- LISTA DE ITENS -->
+        @if (_items.Count == 0)
+        {
+            <div class="flex flex-col items-center justify-center py-16 gap-4 text-center">
+                <p class="text-gray-400 dark:text-gray-500 font-medium">A lista está vazia</p>
+                <p class="text-sm text-gray-500 dark:text-gray-600">Adicione itens usando o formulário acima</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var group in _items.GroupBy(i => i.CategoryId))
+            {
+                var category = _categories.FirstOrDefault(c => c.Id == group.Key);
+                var categoryName = category?.Name ?? "Outros";
+
+                <div class="mb-6">
+                    <!-- CABEÇALHO DA CATEGORIA -->
+                    <h3 class="text-sm font-bold text-gray-500 uppercase tracking-wider mb-3 ml-2 flex items-center gap-2">
+                        <span class="w-8 h-px bg-gray-300 dark:bg-gray-700"></span>
+                        @categoryName
+                        <span class="flex-1 h-px bg-gray-300 dark:bg-gray-700"></span>
+                    </h3>
+                    
+                    <div class="space-y-3">
+                        @foreach (var item in group)
+                        {
+                            <div class="group relative bg-white dark:bg-gray-900/50 backdrop-blur-sm border border-gray-200 dark:border-gray-800/40 rounded-xl p-3 transition-all duration-300 hover:border-gray-300 dark:hover:border-gray-700/60 @(item.IsPurchased ? "opacity-50 grayscale" : "")">
+                                <div class="flex items-center gap-3">
+                                    
+                                    <!-- CHECKBOX TOUCH TARGET -->
+                                    <div class="flex-none flex items-center justify-center w-12 h-12 cursor-pointer active:scale-90 transition-transform" @onclick="() => TogglePurchasedAsync(item.Id)">
+                                        <div class="w-8 h-8 rounded-full border-2 flex items-center justify-center transition-colors @(item.IsPurchased ? "bg-emerald-500/20 border-emerald-500 text-emerald-500 dark:text-emerald-400" : "border-gray-300 dark:border-gray-600 text-transparent")">
+                                            @if (item.IsPurchased)
+                                            {
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                                                </svg>
+                                            }
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="flex-1 min-w-0">
+                                        <p class="text-base font-bold text-gray-900 dark:text-white truncate cursor-pointer @(item.IsPurchased ? "line-through text-gray-500" : "")" @onclick="() => TogglePurchasedAsync(item.Id)">@item.Name</p>
+                                        
+                                        <div class="flex items-center gap-2 mt-1.5 cursor-pointer" @onclick="() => TogglePurchasedAsync(item.Id)">
+                                            <span class="text-xs text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 px-2 py-0.5 rounded-md">Qtd: @item.Quantity</span>
+                                            <span class="text-xs text-gray-500 dark:text-gray-400">R$ @item.Price.ToString("N2")</span>
+                                            
+                                            <!-- SELECT CATEGORY (APRENDIZADO MANUAL) -->
+                                            <div class="relative ml-auto shrink-0" @onclick:stopPropagation="true">
+                                                <select @bind="item.CategoryId" @bind:after="() => UpdateItemCategoryAsync(item)"
+                                                        class="text-[11px] font-medium bg-gray-50 dark:bg-gray-800/80 border border-gray-200 dark:border-gray-700/60 rounded-md pl-2 pr-6 py-1 text-gray-600 dark:text-gray-400 focus:outline-none focus:ring-1 focus:ring-brand-500 appearance-none max-w-[100px] truncate shadow-sm transition-colors hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer">
+                                                    @foreach (var cat in _categories)
+                                                    {
+                                                        <option value="@cat.Id">@cat.Name</option>
+                                                    }
+                                                </select>
+                                                <!-- Ícone de seta -->
+                                                <svg class="w-3 h-3 text-gray-400 absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                                </svg>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="flex flex-col items-end gap-2 shrink-0">
+                                        <span class="text-sm font-bold @(item.IsPurchased ? "text-gray-400 dark:text-gray-500" : "text-emerald-600 dark:text-emerald-400")">
+                                            R$ @((item.Price * item.Quantity).ToString("N2"))
+                                        </span>
+                                        <!-- DELETAR TOUCH TARGET -->
+                                        <button @onclick="() => DeleteItemAsync(item.Id)"
+                                                class="flex items-center justify-center w-10 h-10 text-gray-400 dark:text-gray-600 hover:text-red-500 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-xl transition-all duration-200 opacity-100 sm:opacity-0 group-hover:opacity-100 active:scale-90">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        }
+    </main>
+
+    <!-- ════════ STICKY FOOTER COM CTA ════════ -->
+    @if (_items.Count > 0)
+    {
+        <footer class="fixed bottom-0 inset-x-0 z-50 bg-white/90 dark:bg-gray-950/90 backdrop-blur-xl border-t border-gray-200 dark:border-gray-800/50 shadow-[0_-10px_30px_-5px_rgba(0,0,0,0.1)] dark:shadow-[0_-10px_30px_-5px_rgba(0,0,0,0.5)] safe-area-bottom">
+            <div class="max-w-2xl mx-auto px-5 py-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-gray-500 uppercase tracking-wider font-bold mb-0.5">Valor Total</p>
+                        <div class="flex items-baseline gap-1">
+                            <span class="text-sm text-gray-400">R$</span>
+                            <span class="text-3xl font-black bg-gradient-to-r from-emerald-500 to-emerald-400 dark:from-emerald-400 dark:to-emerald-300 bg-clip-text text-transparent">
+                                @TotalValue.ToString("N2")
+                            </span>
+                        </div>
+                    </div>
+                    <div class="text-right w-32">
+                        @{
+                            var purchasedCount = _items.Count(i => i.IsPurchased);
+                            var totalCount = _items.Count;
+                            var progressPercentage = totalCount > 0 ? (int)((double)purchasedCount / totalCount * 100) : 0;
+                        }
+                        <div class="flex items-baseline justify-end gap-1 mb-1.5">
+                            <span class="text-sm font-bold text-gray-900 dark:text-white">@purchasedCount/@totalCount</span>
+                            <span class="text-xs text-gray-500">comprados</span>
+                        </div>
+                        <div class="h-1.5 w-full bg-gray-200 dark:bg-gray-800 rounded-full overflow-hidden">
+                            <div class="h-full bg-brand-500 transition-all duration-500 ease-out" style="width: @(progressPercentage)%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    }
+}
+
+<style>
+    .safe-area-bottom {
+        padding-bottom: env(safe-area-inset-bottom, 1rem);
+    }
+</style>
+
+@code {
+    // ── State ────────────────────────────────────────────────────────────
+    private ElementReference _nameInputRef;
+    private List<ShoppingList> _lists = [];
+    private List<ShoppingItem> _items = [];
+    private List<Category> _categories = [];
+    private ShoppingList? _selectedList;
+    private ShoppingItem _newItem = new() { Name = string.Empty };
+    private string _newListName = string.Empty;
+    private string _lastNamePredicted = string.Empty;
+    private bool _isLoading = true;
+    private bool _isSubmitting;
+    private int _currentPage = 1;
+    private const int PageSize = 10;
+    private bool _hasMoreLists = true;
+    private bool _isLoadingMore = false;
+    private bool _isDarkMode = true;
+
+    private decimal TotalValue => _items.Sum(i => i.Price * i.Quantity);
+
+    // ── Lifecycle ────────────────────────────────────────────────────────
+    protected override async Task OnInitializedAsync()
+    {
+        _categories = await ItemService.GetAllCategoriesAsync();
+        await LoadListsPageAsync(1);
+        _isLoading = false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var theme = await JS.InvokeAsync<string>("getTheme");
+            _isDarkMode = theme == "dark";
+            StateHasChanged();
+        }
+    }
+
+    private async Task ToggleThemeAsync()
+    {
+        var newTheme = await JS.InvokeAsync<string>("toggleTheme");
+        _isDarkMode = newTheme == "dark";
+    }
+
+    private async Task LoadListsPageAsync(int page)
+    {
+        var newLists = await ListService.GetListsPagedAsync((page - 1) * PageSize, PageSize);
+        if (page == 1)
+            _lists = newLists;
+        else
+            _lists.AddRange(newLists);
+            
+        _hasMoreLists = newLists.Count == PageSize;
+        _currentPage = page;
+    }
+
+    private async Task LoadMoreListsAsync()
+    {
+        _isLoadingMore = true;
+        await LoadListsPageAsync(_currentPage + 1);
+        _isLoadingMore = false;
+    }
+
+    // ── List operations ──────────────────────────────────────────────────
+    private async Task CreateListAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_newListName)) return;
+        await ListService.CreateListAsync(_newListName);
+        _newListName = string.Empty;
+        await LoadListsPageAsync(1);
+    }
+
+    private async Task HandleListKeyDown(Microsoft.AspNetCore.Components.Web.KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await CreateListAsync();
+    }
+
+    private async Task SelectListAsync(Guid listId)
+    {
+        _selectedList = await ListService.GetListByIdAsync(listId);
+        if (_selectedList is not null)
+            _items = await ItemService.GetItemsByListAsync(listId);
+    }
+
+    private async Task DeleteListAsync(Guid listId)
+    {
+        await ListService.DeleteListAsync(listId);
+        await LoadListsPageAsync(1);
+    }
+
+    private async Task BackToLists()
+    {
+        _selectedList = null;
+        _items = [];
+        await LoadListsPageAsync(1);
+    }
+
+    // ── Item operations ──────────────────────────────────────────────────
+    private async Task AddItemAsync()
+    {
+        if (_selectedList is null || string.IsNullOrWhiteSpace(_newItem.Name)) return;
+        _isSubmitting = true;
+        await ItemService.AddItemAsync(_selectedList.Id, _newItem);
+        _items = await ItemService.GetItemsByListAsync(_selectedList.Id);
+        _newItem = new ShoppingItem { Name = string.Empty };
+        _lastNamePredicted = string.Empty;
+        _isSubmitting = false;
+
+        try { await _nameInputRef.FocusAsync(); } catch { /* Ignore if element is not focusable yet */ }
+    }
+
+    private async Task PredictCategoryHandler()
+    {
+        if (string.IsNullOrWhiteSpace(_newItem.Name)) return;
+
+        if (_newItem.Name != _lastNamePredicted)
+        {
+            _newItem.CategoryId = await ItemService.PredictCategoryAsync(_newItem.Name);
+            _lastNamePredicted = _newItem.Name;
+        }
+    }
+
+    private async Task UpdateItemCategoryAsync(ShoppingItem item)
+    {
+        await ItemService.UpdateItemAsync(item);
+    }
+
+    private async Task TogglePurchasedAsync(Guid id)
+    {
+        await ItemService.TogglePurchasedAsync(id);
+        if (_selectedList is not null)
+            _items = await ItemService.GetItemsByListAsync(_selectedList.Id);
+    }
+
+    private async Task DeleteItemAsync(Guid id)
+    {
+        await ItemService.DeleteItemAsync(id);
+        if (_selectedList is not null)
+            _items = await ItemService.GetItemsByListAsync(_selectedList.Id);
+    }
+
+    private async Task ClearItemsAsync()
+    {
+        if (_selectedList is null) return;
+        await ItemService.DeleteAllByListAsync(_selectedList.Id);
+        _items = [];
+    }
+}

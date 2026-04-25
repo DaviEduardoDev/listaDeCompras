@@ -1,0 +1,69 @@
+/* ── ShoppingListApp — Global Styles ─────────────────────────────────── */
+/* Tailwind handles most styling via CDN; these are Blazor-specific overrides */
+
+html, body {
+    margin: 0;
+    padding: 0;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* Remove default input number spinners for cleaner mobile UX */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+/* Blazor error boundary */
+.blazor-error-boundary {
+    background: #b32121;
+    padding: 1rem;
+    color: white;
+    border-radius: 0.75rem;
+    margin: 1rem;
+}
+
+.blazor-error-boundary::after {
+    content: "Ocorreu um erro inesperado.";
+}
+
+/* Smooth scrollbar for dark theme */
+::-webkit-scrollbar {
+    width: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+/* Blazor validation styles */
+.valid.modified:not([type=checkbox]) {
+    outline: 1px solid #22c55e;
+    outline-offset: -1px;
+}
+
+.invalid {
+    outline: 1px solid #ef4444;
+    outline-offset: -1px;
+}
+
+.validation-message {
+    color: #ef4444;
+    font-size: 0.75rem;
+    margin-top: 0.25rem;
+}
